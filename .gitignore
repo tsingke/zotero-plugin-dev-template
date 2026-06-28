@@ -1,0 +1,6 @@
+node_modules/
+addon/content/plugin.js
+dist/
+*.xpi
+.env
+.DS_Store

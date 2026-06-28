@@ -1,0 +1,86 @@
+/**
+ * .github/workflows/release.yml — GitHub Actions 自动发布
+ *
+ * 当推送 git tag（如 v0.1.0）时自动：
+ * 1. 安装依赖
+ * 2. 构建生产版本
+ * 3. 打包 XPI
+ * 4. 生成 update.json
+ * 5. 发布到 GitHub Releases
+ *
+ * 首次使用前需要：
+ * - 在 GitHub 仓库的 Settings → Actions → General 中启用 Workflow permissions
+ * - 此 workflow 使用 GITHUB_TOKEN（自动可用）创建 Release
+ */
+
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'  # 匹配 v0.1.0, v1.2.3 等格式
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build plugin
+        run: node scripts/build.mjs
+
+      - name: Package XPI
+        run: |
+          mkdir -p dist
+          cd addon && zip -r ../dist/my-plugin-${GITHUB_REF_NAME#v}.xpi . -x "*.DS_Store"
+          cd ..
+          HASH=$(shasum -a 256 dist/my-plugin-${GITHUB_REF_NAME#v}.xpi | cut -d' ' -f1)
+          echo "XPI_SHA256=$HASH" >> $GITHUB_ENV
+          echo "XPI_NAME=my-plugin-${GITHUB_REF_NAME#v}.xpi" >> $GITHUB_ENV
+          echo "XPI_VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
+
+      - name: Generate update.json
+        run: |
+          cat > dist/update.json << 'UPDATEEOF'
+          {
+            "addons": {
+              "my-plugin@example.com": {
+                "updates": [
+                  {
+                    "version": "${{ env.XPI_VERSION }}",
+                    "update_link": "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/${{ env.XPI_NAME }}",
+                    "update_hash": "sha256:${{ env.XPI_SHA256 }}",
+                    "applications": {
+                      "zotero": {
+                        "strict_min_version": "7.0",
+                        "strict_max_version": "10.*"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+          UPDATEEOF
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.xpi
+            dist/update.json
+          generate_release_notes: true
+          draft: false

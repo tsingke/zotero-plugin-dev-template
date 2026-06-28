@@ -1,0 +1,19 @@
+{
+  "name": "my-zotero-plugin",
+  "version": "0.1.0",
+  "description": "My Zotero plugin — built with the modern bootstrap template",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build.mjs --dev",
+    "build": "node scripts/build.mjs",
+    "pack": "node scripts/build.mjs && cd addon && zip -r ../my-plugin-$(node -p \"require('./package.json').version\").xpi *",
+    "release": "node scripts/release.mjs",
+    "lint": "eslint src/ --ext .ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0",
+    "zotero-types": "^4.0.0"
+  }
+}

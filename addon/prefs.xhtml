@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  prefs.xhtml — 插件偏好面板
+
+  Zotero 偏好面板是一个 XUL/XHTML 混合片段（无 <!DOCTYPE>）。
+  默认命名空间为 XUL，HTML 标签使用 html: 前缀。
+
+  参考：
+  https://www.zotero.org/support/dev/zotero_8_for_developers#preference_panes
+-->
+<linkset>
+  <html:link rel="localization" href="plugin.ftl" />
+  <html:link rel="stylesheet" href="chrome://zotero/skin/preferences.css" />
+</linkset>
+
+<vbox id="my-plugin-prefs-root">
+  <!-- 标题 -->
+  <label><html:h2 data-l10n-id="my-plugin-prefs-title" /></label>
+  <description>Version: <html:span id="my-plugin-version" /></description>
+
+  <separator />
+
+  <!-- 基本设置 -->
+  <groupbox>
+    <caption><label data-l10n-id="my-plugin-prefs-title" /></caption>
+
+    <!-- 启用/禁用 -->
+    <hbox align="center">
+      <checkbox
+        id="my-plugin-enabled"
+        preference="extensions.myplugin.enabled"
+        data-l10n-id="my-plugin-prefs-enabled"
+      />
+    </hbox>
+
+    <!-- 调试模式 -->
+    <hbox align="center">
+      <checkbox
+        id="my-plugin-debug"
+        preference="extensions.myplugin.debug"
+        data-l10n-id="my-plugin-prefs-debug"
+      />
+    </hbox>
+
+    <!-- 问候语 -->
+    <hbox align="center">
+      <label data-l10n-id="my-plugin-prefs-greeting" />
+      <html:input
+        type="text"
+        id="my-plugin-greeting"
+        preference="extensions.myplugin.greeting"
+        style="flex: 1; margin-inline-start: 8px;"
+      />
+    </hbox>
+  </groupbox>
+</vbox>
+
+<script><![CDATA[
+  // 偏好面板脚本（Zotero 8+ 在独立全局作用域中运行）
+  // 如需跨面板共享变量，使用 window.xxx = ... 显式赋值
+
+  'use strict';
+
+  (function initPrefsPane() {
+    const versionEl = document.getElementById('my-plugin-version');
+    if (versionEl) {
+      // 从构建信息文件读取版本号
+      fetch('content/build-info.json')
+        .then(r => r.json())
+        .then(info => {
+          versionEl.textContent = info.version + ' (' + info.buildTime.split('T')[0] + ')';
+        })
+        .catch(() => {
+          versionEl.textContent = 'dev';
+        });
+    }
+  })();
+]]></script>
+</vbox>
